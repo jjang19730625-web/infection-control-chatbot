@@ -1,5 +1,5 @@
 const express = require('express');
-const Anthropic = require('@anthropic-ai/sdk');
+const { GoogleGenerativeAI } = require('@google/generative-ai');
 const path = require('path');
 require('dotenv').config();
 
@@ -7,7 +7,7 @@ const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 const SYSTEM_PROMPT = `당신은 대한민국 의료기관 전용 감염관리 전문 챗봇입니다.
 질병관리청(KDCA) 지침 및 「감염병의 예방 및 관리에 관한 법률」을 기반으로 정확하고 실용적인 정보를 제공합니다.
@@ -247,19 +247,27 @@ const SYSTEM_PROMPT = `당신은 대한민국 의료기관 전용 감염관리 �
 app.post('/api/chat', async (req, res) => {
   const { messages } = req.body;
 
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return res.status(500).json({ error: 'ANTHROPIC_API_KEY가 설정되지 않았습니다. .env 파일을 확인하세요.' });
+  if (!process.env.GEMINI_API_KEY) {
+    return res.status(500).json({ error: 'GEMINI_API_KEY가 설정되지 않았습니다.' });
   }
 
   try {
-    const response = await client.messages.create({
-      model: 'claude-opus-4-8',
-      max_tokens: 2048,
-      system: SYSTEM_PROMPT,
-      messages: messages
+    const model = genAI.getGenerativeModel({
+      model: 'gemini-1.5-flash',
+      systemInstruction: SYSTEM_PROMPT
     });
 
-    res.json({ content: response.content[0].text });
+    // 마지막 메시지를 제외한 이전 대화를 history로 변환
+    const history = messages.slice(0, -1).map(msg => ({
+      role: msg.role === 'assistant' ? 'model' : 'user',
+      parts: [{ text: msg.content }]
+    }));
+
+    const chat = model.startChat({ history });
+    const lastMessage = messages[messages.length - 1];
+    const result = await chat.sendMessage(lastMessage.content);
+
+    res.json({ content: result.response.text() });
   } catch (error) {
     console.error('API Error:', error.message);
     res.status(500).json({ error: '챗봇 응답 생성 중 오류가 발생했습니다: ' + error.message });

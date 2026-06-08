@@ -10,12 +10,9 @@ const usageFillEl    = document.getElementById('usageFill');
 const usageHintEl    = document.getElementById('usageHint');
 const warningBanner  = document.getElementById('warningBanner');
 const warningText    = document.getElementById('warningText');
-const paymentModal   = document.getElementById('paymentModal');
 
-let conversationHistory = [];
 let usageCount = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
 
-// 초기 UI 반영
 updateUsageUI();
 if (usageCount >= DEMO_LIMIT) lockInput();
 
@@ -28,7 +25,7 @@ document.querySelectorAll('.quick-btn').forEach(btn => {
   });
 });
 
-// 엔터키 전송 (Shift+Enter = 줄바꿈)
+// 엔터키 전송
 userInput.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
@@ -42,56 +39,39 @@ userInput.addEventListener('input', () => {
   userInput.style.height = Math.min(userInput.scrollHeight, 120) + 'px';
 });
 
-async function sendMessage() {
+function sendMessage() {
   const text = userInput.value.trim();
   if (!text || sendBtn.disabled) return;
 
-  if (usageCount >= DEMO_LIMIT) {
-    openPaymentModal();
-    return;
-  }
+  if (usageCount >= DEMO_LIMIT) { openPaymentModal(); return; }
 
-  // 웰컴 카드 제거
   const welcomeCard = document.querySelector('.welcome-card');
   if (welcomeCard) welcomeCard.remove();
 
   appendMessage('user', text);
-  conversationHistory.push({ role: 'user', content: text });
 
   userInput.value = '';
   userInput.style.height = 'auto';
   sendBtn.disabled = true;
 
-  // 사용량 증가
   usageCount++;
   localStorage.setItem(STORAGE_KEY, String(usageCount));
   updateUsageUI();
 
+  // FAQ 매칭 (약간의 지연으로 자연스러운 UX)
   const loadingEl = appendLoading();
-
-  try {
-    const res = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: conversationHistory })
-    });
-
-    const data = await res.json();
+  setTimeout(() => {
     loadingEl.remove();
+    const result = findAnswer(text);
 
-    if (!res.ok || data.error) {
-      appendMessage('bot', '⚠️ 오류가 발생했습니다: ' + (data.error || '서버 오류'));
+    if (result) {
+      appendMessage('bot', `📂 [${result.category}]\n\n${result.answer}`);
     } else {
-      appendMessage('bot', data.content);
-      conversationHistory.push({ role: 'assistant', content: data.content });
+      appendMessage('bot', `죄송합니다. "${text}"에 대한 정보를 찾지 못했습니다.\n\n아래 키워드로 다시 질문해보세요:\n• 1급/2급/3급/4급 감염병\n• MERS, 결핵, MRSA, VRE, CRE, 노로바이러스\n• 공기주의, 비말주의, 접촉주의\n• PPE 착용 순서, 격리 해제\n• 손위생, 신고방법`);
     }
 
-  } catch (err) {
-    loadingEl.remove();
-    appendMessage('bot', '⚠️ 서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.');
-    console.error(err);
-  } finally {
     sendBtn.disabled = false;
+
     if (usageCount >= DEMO_LIMIT) {
       lockInput();
       showLockMessage();
@@ -99,7 +79,7 @@ async function sendMessage() {
     } else {
       userInput.focus();
     }
-  }
+  }, 600);
 }
 
 function updateUsageUI() {
@@ -120,7 +100,7 @@ function updateUsageUI() {
     usageHintEl.textContent = `잔여 ${remaining}회`;
     usageHintEl.className   = 'usage-hint urgent';
     warningBanner.classList.add('show');
-    warningText.textContent = `⚠️ 무료 문의가 ${remaining}회 남았습니다. 이후 서비스 이용을 위해 업그레이드하세요.`;
+    warningText.textContent = `⚠️ 무료 문의가 ${remaining}회 남았습니다. 이후 이용을 위해 업그레이드하세요.`;
   } else {
     usageFillEl.className = 'usage-fill';
     usageHintEl.textContent = `잔여 ${remaining}회`;
@@ -150,18 +130,17 @@ function showLockMessage() {
 }
 
 function openPaymentModal() {
-  paymentModal.classList.add('show');
+  document.getElementById('paymentModal').classList.add('show');
   document.body.style.overflow = 'hidden';
 }
 
 function closePaymentModal() {
-  paymentModal.classList.remove('show');
+  document.getElementById('paymentModal').classList.remove('show');
   document.body.style.overflow = '';
 }
 
-// 모달 바깥 클릭 시 닫기
-paymentModal.addEventListener('click', e => {
-  if (e.target === paymentModal) closePaymentModal();
+document.getElementById('paymentModal').addEventListener('click', e => {
+  if (e.target === document.getElementById('paymentModal')) closePaymentModal();
 });
 
 function handlePayment(plan) {
@@ -191,7 +170,6 @@ function appendMessage(role, text) {
   content.appendChild(time);
   wrapper.appendChild(avatar);
   wrapper.appendChild(content);
-
   chatContainer.appendChild(wrapper);
   scrollToBottom();
   return wrapper;
@@ -215,7 +193,6 @@ function appendLoading() {
   content.appendChild(indicator);
   wrapper.appendChild(avatar);
   wrapper.appendChild(content);
-
   chatContainer.appendChild(wrapper);
   scrollToBottom();
   return wrapper;
