@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>감염관리 대응 챗봇</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- 사이드바 -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo">
+          <span class="logo-icon">🏥</span>
+          <span class="logo-text">감염관리 챗봇</span>
+        </div>
+      </div>
+
+      <nav class="quick-nav">
+        <p class="nav-title">빠른 질문</p>
+        <button class="quick-btn" data-query="1급 감염병 종류와 신고시기를 알려주세요">📋 1급 감염병 신고기준</button>
+        <button class="quick-btn" data-query="MRSA 격리기준과 보호구 착용법을 알려주세요">🦠 MRSA 격리·보호구</button>
+        <button class="quick-btn" data-query="결핵 환자 발생 시 대응 절차를 알려주세요">💊 결핵 대응절차</button>
+        <button class="quick-btn" data-query="접촉주의 적용 대상과 보호구 착용 순서를 알려주세요">🧤 접촉주의 지침</button>
+        <button class="quick-btn" data-query="공기주의와 비말주의 차이점과 각각의 보호구를 알려주세요">😷 공기·비말주의 비교</button>
+        <button class="quick-btn" data-query="개인보호구(PPE) 착용 및 제거 순서를 알려주세요">🥼 PPE 착용·제거 순서</button>
+        <button class="quick-btn" data-query="CRE 감염병 신고시기와 격리기준을 알려주세요">⚠️ CRE 신고·격리기준</button>
+        <button class="quick-btn" data-query="노로바이러스 발생 시 대응법과 격리 해제 기준을 알려주세요">🔬 노로바이러스 대응</button>
+        <button class="quick-btn" data-query="MERS 의심환자 발생 시 초기 대응 절차를 알려주세요">🚨 MERS 초기대응</button>
+        <button class="quick-btn" data-query="격리 해제 기준을 감염병별로 정리해주세요">🔓 감염병별 격리해제</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <p>📞 질병관리청 1339</p>
+        <p class="small">최신 지침: 질병관리청(KDCA)</p>
+      </div>
+    </aside>
+
+    <!-- 메인 채팅 영역 -->
+    <main class="chat-main">
+      <header class="chat-header">
+        <div class="header-info">
+          <h1>감염관리 대응 챗봇</h1>
+          <span class="status-badge">● 운영 중</span>
+        </div>
+        <p class="header-sub">법정감염병 신고기준 · 격리기준 · 보호구 착용 · 관리법 안내</p>
+      </header>
+
+      <div class="chat-container" id="chatContainer">
+        <!-- 웰컴 메시지 -->
+        <div class="welcome-card">
+          <div class="welcome-icon">🏥</div>
+          <h2>안녕하세요! 감염관리 전문 챗봇입니다</h2>
+          <p>「감염병의 예방 및 관리에 관한 법률」 및 질병관리청(KDCA) 지침을 기반으로<br/>감염관리 관련 질문에 신속하고 정확한 답변을 드립니다.</p>
+          <div class="welcome-topics">
+            <span class="topic-tag">📋 법정감염병 신고기준</span>
+            <span class="topic-tag">🦠 감염병별 대응책</span>
+            <span class="topic-tag">🧤 보호구 착용법</span>
+            <span class="topic-tag">🔒 격리기준</span>
+            <span class="topic-tag">💊 관리법</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="input-area">
+        <div class="input-wrapper">
+          <textarea
+            id="userInput"
+            placeholder="감염관리 관련 질문을 입력하세요... (예: MERS 의심환자 격리기준이 어떻게 되나요?)"
+            rows="1"
+          ></textarea>
+          <button id="sendBtn" class="send-btn" onclick="sendMessage()">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+            </svg>
+          </button>
+        </div>
+        <p class="input-disclaimer">⚠️ 본 챗봇은 참고용 정보를 제공합니다. 임상 판단은 반드시 감염관리 전문가와 상담하세요.</p>
+      </div>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
