@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>감염관리 대응 챗봇</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#1a6b8a;--primary-light:#2389b0;--primary-dark:#135570;
+  --accent:#e8f4f8;--bg:#f0f4f8;--surface:#fff;
+  --sidebar-bg:#0f2d3d;--sidebar-text:#cde4ed;
+  --text:#1a2e3b;--text-muted:#5a7383;--border:#d0e4ef;
+  --success:#2e7d52;--shadow:0 2px 12px rgba(26,107,138,.12);
+  --radius:12px;--radius-sm:8px;
+}
+body{font-family:'Apple SD Gothic Neo','Noto Sans KR',-apple-system,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+.app{display:flex;height:100vh}
+.sidebar{width:260px;min-width:260px;background:var(--sidebar-bg);display:flex;flex-direction:column;overflow-y:auto}
+.sidebar-header{padding:20px 16px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.logo-icon{font-size:24px}
+.logo-text{color:#fff;font-size:15px;font-weight:700}
+.usage-box{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius-sm);padding:10px 12px}
+.usage-label{display:flex;justify-content:space-between;font-size:11.5px;color:rgba(205,228,237,.8);margin-bottom:7px;font-weight:600}
+.usage-bar{height:5px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin-bottom:6px}
+.usage-fill{height:100%;background:linear-gradient(90deg,#34d399,#2389b0);border-radius:99px;width:0%;transition:width .4s,background .4s}
+.usage-fill.warning{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+.usage-fill.danger{background:linear-gradient(90deg,#f87171,#dc2626)}
+.usage-hint{font-size:10.5px;color:rgba(205,228,237,.5);text-align:right}
+.usage-hint.urgent{color:#fbbf24;font-weight:600}
+.quick-nav{padding:16px 12px;flex:1}
+.nav-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:rgba(205,228,237,.5);margin-bottom:8px;padding:0 4px}
+.quick-btn{display:block;width:100%;padding:9px 12px;margin-bottom:4px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.06);border-radius:var(--radius-sm);color:var(--sidebar-text);font-size:12.5px;text-align:left;cursor:pointer;transition:.15s;line-height:1.3}
+.quick-btn:hover{background:rgba(255,255,255,.12);color:#fff}
+.quick-btn:disabled{opacity:.35;cursor:not-allowed}
+.sidebar-footer{padding:14px 16px;border-top:1px solid rgba(255,255,255,.08);color:rgba(205,228,237,.6);font-size:12px;line-height:1.6}
+.sidebar-footer p.small{font-size:11px;margin-top:2px}
+.chat-main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.chat-header{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 24px;flex-shrink:0}
+.header-info{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.header-info h1{font-size:18px;font-weight:700;color:var(--primary-dark)}
+.status-badge{font-size:11px;font-weight:600;color:var(--success);background:#dcfce7;padding:2px 8px;border-radius:20px}
+.header-sub{font-size:12.5px;color:var(--text-muted)}
+.chat-container{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth}
+.welcome-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:32px;text-align:center;max-width:640px;margin:auto;box-shadow:var(--shadow)}
+.welcome-icon{font-size:48px;margin-bottom:12px}
+.welcome-card h2{font-size:18px;font-weight:700;color:var(--primary-dark);margin-bottom:10px}
+.welcome-card p{font-size:13.5px;color:var(--text-muted);line-height:1.7;margin-bottom:20px}
+.welcome-topics{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:16px}
+.topic-tag{background:var(--accent);color:var(--primary);border:1px solid #b8daea;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600}
+.free-notice{font-size:12px!important;color:var(--success)!important;background:#dcfce7;border:1px solid #bbf7d0;border-radius:20px;padding:5px 14px;display:inline-block;margin-bottom:0!important}
+.message{display:flex;gap:10px;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.message.user{justify-content:flex-end}
+.message-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;margin-top:2px}
+.message.bot .message-avatar{background:var(--primary);color:#fff}
+.message.user .message-avatar{background:#e5e7eb;order:2}
+.message-content{max-width:calc(100% - 80px)}
+.message.user .message-content{align-items:flex-end;display:flex;flex-direction:column}
+.bubble{padding:12px 16px;border-radius:var(--radius);font-size:13.5px;line-height:1.75;word-break:break-word;white-space:pre-wrap}
+.message.bot .bubble{background:var(--surface);border:1px solid var(--border);border-top-left-radius:4px;box-shadow:var(--shadow);color:var(--text)}
+.message.user .bubble{background:var(--primary);color:#fff;border-top-right-radius:4px}
+.message-time{font-size:10.5px;color:var(--text-muted);margin-top:4px;padding:0 4px}
+.typing-indicator{display:flex;align-items:center;gap:5px;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);border-top-left-radius:4px;width:fit-content;box-shadow:var(--shadow)}
+.typing-indicator span{width:7px;height:7px;background:var(--primary-light);border-radius:50%;animation:bounce 1.2s infinite}
+.typing-indicator span:nth-child(2){animation-delay:.2s}
+.typing-indicator span:nth-child(3){animation-delay:.4s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.input-area{background:var(--surface);border-top:1px solid var(--border);padding:16px 24px 14px;flex-shrink:0}
+.input-wrapper{display:flex;gap:10px;align-items:flex-end;background:var(--bg);border:2px solid var(--border);border-radius:var(--radius);padding:10px 12px;transition:.15s}
+.input-wrapper:focus-within{border-color:var(--primary-light);background:#fff}
+.input-wrapper.locked{border-color:#fca5a5;background:#fff5f5}
+textarea#userInput{flex:1;border:none;background:transparent;resize:none;outline:none;font-family:inherit;font-size:13.5px;color:var(--text);line-height:1.5;max-height:120px;overflow-y:auto}
+textarea#userInput::placeholder{color:#9eb3bf}
+textarea#userInput:disabled{color:#aaa;cursor:not-allowed}
+.send-btn{width:36px;height:36px;border-radius:var(--radius-sm);background:var(--primary);border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.15s}
+.send-btn:hover{background:var(--primary-light)}
+.send-btn:active{transform:scale(.95)}
+.send-btn:disabled{background:#9eb3bf;cursor:not-allowed}
+.send-btn svg{width:18px;height:18px}
+.input-disclaimer{font-size:11px;color:var(--text-muted);margin-top:8px;padding-left:2px}
+.warning-banner{display:none;position:fixed;top:0;left:0;right:0;z-index:900;background:#7c2d12;color:#fef2f2;padding:10px 20px;font-size:13px;font-weight:600;text-align:center;align-items:center;justify-content:center;gap:16px}
+.warning-banner.show{display:flex}
+.warning-banner button{background:#fff;color:#7c2d12;border:none;border-radius:6px;padding:5px 14px;font-size:12.5px;font-weight:700;cursor:pointer}
+.lock-message{background:#fef2f2;border:1px solid #fecaca;border-radius:var(--radius);padding:16px 20px;text-align:center;animation:fadeIn .2s ease}
+.lock-message strong{display:block;font-size:14px;color:#dc2626;margin-bottom:6px}
+.lock-message p{font-size:12.5px;color:#7f1d1d;margin-bottom:12px}
+.lock-message button{background:var(--primary);color:#fff;border:none;border-radius:var(--radius-sm);padding:9px 20px;font-size:13px;font-weight:700;cursor:pointer}
+.modal-overlay{display:none;position:fixed;inset:0;z-index:1000;background:rgba(10,25,35,.75);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:20px}
+.modal-overlay.show{display:flex}
+.modal{background:var(--surface);border-radius:20px;padding:36px 32px 28px;max-width:680px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 24px 80px rgba(0,0,0,.35);text-align:center;animation:modalIn .3s cubic-bezier(.34,1.56,.64,1)}
+@keyframes modalIn{from{opacity:0;transform:scale(.88) translateY(20px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.modal-badge{display:inline-block;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;border-radius:20px;font-size:12px;font-weight:700;padding:4px 14px;margin-bottom:16px}
+.modal-icon{font-size:52px;margin-bottom:14px}
+.modal-title{font-size:20px;font-weight:800;color:var(--text);margin-bottom:10px}
+.modal-desc{font-size:14px;color:var(--text-muted);line-height:1.7;margin-bottom:28px}
+.plan-cards{display:flex;gap:16px;margin-bottom:24px}
+.plan-card{flex:1;border:2px solid var(--border);border-radius:var(--radius);padding:22px 18px;text-align:left;position:relative;overflow:hidden}
+.plan-card.recommended{border-color:var(--primary);background:linear-gradient(160deg,#f0f9ff,#fff)}
+.plan-ribbon{position:absolute;top:12px;right:-8px;background:var(--primary);color:#fff;font-size:10.5px;font-weight:700;padding:3px 14px 3px 10px;border-radius:4px 0 0 4px}
+.plan-name{font-size:13px;font-weight:700;color:var(--text-muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em}
+.plan-price{font-size:28px;font-weight:800;color:var(--primary-dark);margin-bottom:4px}
+.plan-price span{font-size:14px;font-weight:500;color:var(--text-muted)}
+.plan-save{font-size:11.5px;color:var(--success);font-weight:600;margin-bottom:14px;background:#dcfce7;padding:2px 8px;border-radius:4px;display:inline-block}
+.plan-features{list-style:none;margin:14px 0 20px;display:flex;flex-direction:column;gap:7px}
+.plan-features li{font-size:13px;color:var(--text)}
+.plan-btn{width:100%;padding:11px;border-radius:var(--radius-sm);font-size:14px;font-weight:700;cursor:pointer;border:none;transition:.15s}
+.plan-btn.primary{background:var(--primary);color:#fff}
+.plan-btn.primary:hover{background:var(--primary-light)}
+.plan-btn.secondary{background:transparent;color:var(--primary);border:2px solid var(--primary)}
+.plan-btn.secondary:hover{background:var(--accent)}
+.modal-contact{font-size:12.5px;color:var(--text-muted);margin-bottom:20px}
+.modal-contact a{color:var(--primary);text-decoration:none;font-weight:600}
+.modal-close{background:none;border:none;color:var(--text-muted);font-size:12.5px;cursor:pointer;padding:6px 12px;border-radius:6px;transition:.15s}
+.modal-close:hover{background:var(--bg);color:var(--text)}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-thumb{background:#b8cdd6;border-radius:99px}
+@media(max-width:768px){.sidebar{display:none}.chat-header{padding:12px 16px}.chat-container{padding:16px}.input-area{padding:12px 16px}.plan-cards{flex-direction:column}.modal{padding:24px 18px 20px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo"><span class="logo-icon">🏥</span><span class="logo-text">감염관리 챗봇</span></div>
+      <div class="usage-box">
+        <div class="usage-label"><span>무료 문의</span><span id="usageCount">0 / 100</span></div>
+        <div class="usage-bar"><div class="usage-fill" id="usageFill"></div></div>
+        <p class="usage-hint" id="usageHint">100회 무료 체험 중</p>
+      </div>
+    </div>
+    <nav class="quick-nav">
+      <p class="nav-title">빠른 질문</p>
+      <button class="quick-btn" data-query="1급 감염병 종류와 신고시기를 알려주세요">📋 1급 감염병 신고기준</button>
+      <button class="quick-btn" data-query="MRSA 격리기준과 보호구 착용법을 알려주세요">🦠 MRSA 격리·보호구</button>
+      <button class="quick-btn" data-query="결핵 격리기준을 알려주세요">💊 결핵 대응절차</button>
+      <button class="quick-btn" data-query="접촉주의 적용 대상과 보호구를 알려주세요">🧤 접촉주의 지침</button>
+      <button class="quick-btn" data-query="공기주의와 비말주의 차이점을 알려주세요">😷 공기·비말주의 비교</button>
+      <button class="quick-btn" data-query="PPE 착용 및 제거 순서를 알려주세요">🥼 PPE 착용·제거 순서</button>
+      <button class="quick-btn" data-query="CRE 감염병 신고시기와 격리기준을 알려주세요">⚠️ CRE 신고·격리기준</button>
+      <button class="quick-btn" data-query="노로바이러스 발생 시 대응법을 알려주세요">🔬 노로바이러스 대응</button>
+      <button class="quick-btn" data-query="MERS 의심환자 발생 시 초기 대응 절차를 알려주세요">🚨 MERS 초기대응</button>
+      <button class="quick-btn" data-query="격리 해제 기준을 감염병별로 알려주세요">🔓 감염병별 격리해제</button>
+    </nav>
+    <div class="sidebar-footer">
+      <p>📞 질병관리청 1339</p>
+      <p class="small">최신 지침: 질병관리청(KDCA)</p>
+    </div>
+  </aside>
+
+  <main class="chat-main">
+    <header class="chat-header">
+      <div class="header-info">
+        <h1>감염관리 대응 챗봇</h1>
+        <span class="status-badge">● 운영 중</span>
+      </div>
+      <p class="header-sub">법정감염병 신고기준 · 격리기준 · 보호구 착용 · 관리법 안내</p>
+    </header>
+    <div class="chat-container" id="chatContainer">
+      <div class="welcome-card">
+        <div class="welcome-icon">🏥</div>
+        <h2>안녕하세요! 감염관리 전문 챗봇입니다</h2>
+        <p>「감염병의 예방 및 관리에 관한 법률」 및 질병관리청(KDCA) 지침을 기반으로<br/>감염관리 관련 질문에 즉시 답변을 드립니다.</p>
+        <div class="welcome-topics">
+          <span class="topic-tag">📋 법정감염병 신고기준</span>
+          <span class="topic-tag">🦠 감염병별 대응책</span>
+          <span class="topic-tag">🧤 보호구 착용법</span>
+          <span class="topic-tag">🔒 격리기준</span>
+          <span class="topic-tag">💊 관리법</span>
+        </div>
+        <p class="free-notice">🎁 무료 체험 100회 문의 제공</p>
+      </div>
+    </div>
+    <div class="input-area">
+      <div class="input-wrapper">
+        <textarea id="userInput" placeholder="감염관리 관련 질문을 입력하세요... (예: MERS 의심환자 격리기준이 어떻게 되나요?)" rows="1"></textarea>
+        <button id="sendBtn" class="send-btn" onclick="sendMessage()">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </div>
+      <p class="input-disclaimer">⚠️ 본 챗봇은 참고용 정보를 제공합니다. 임상 판단은 반드시 감염관리 전문가와 상담하세요.</p>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="paymentModal">
+  <div class="modal">
+    <div class="modal-badge">무료 체험 종료</div>
+    <div class="modal-icon">🔒</div>
+    <h2 class="modal-title">100회 무료 문의를 모두 사용했습니다</h2>
+    <p class="modal-desc">감염관리 챗봇 서비스를 계속 이용하시려면<br/>프리미엄 플랜으로 업그레이드하세요.</p>
+    <div class="plan-cards">
+      <div class="plan-card recommended">
+        <div class="plan-ribbon">추천</div>
+        <div class="plan-name">기관 월정액</div>
+        <div class="plan-price">₩49,000<span>/월</span></div>
+        <ul class="plan-features">
+          <li>✅ 무제한 문의</li><li>✅ 최신 KDCA 지침 자동 업데이트</li>
+          <li>✅ 기관 전용 계정 (최대 10명)</li><li>✅ 이메일 기술 지원</li><li>✅ 사용 통계 리포트</li>
+        </ul>
+        <button class="plan-btn primary" onclick="handlePayment('monthly')">지금 시작하기</button>
+      </div>
+      <div class="plan-card">
+        <div class="plan-name">연간 구독</div>
+        <div class="plan-price">₩39,000<span>/월</span></div>
+        <div class="plan-save">연간 결제 시 20% 할인</div>
+        <ul class="plan-features">
+          <li>✅ 무제한 문의</li><li>✅ 최신 KDCA 지침 자동 업데이트</li>
+          <li>✅ 기관 전용 계정 (최대 10명)</li><li>✅ 우선 기술 지원</li><li>✅ 사용 통계 리포트</li>
+        </ul>
+        <button class="plan-btn secondary" onclick="handlePayment('annual')">연간 구독하기</button>
+      </div>
+    </div>
+    <div class="modal-contact">💬 도입 문의: <a href="mailto:contact@infectionbot.kr">contact@infectionbot.kr</a></div>
+    <button class="modal-close" onclick="closePaymentModal()">✕ 닫기</button>
+  </div>
+</div>
+
+<div class="warning-banner" id="warningBanner">
+  <span id="warningText"></span>
+  <button onclick="openPaymentModal()">지금 업그레이드 →</button>
+</div>
+
+<script>
+// ── FAQ 지식베이스 ──
+const FAQ_DB=[
+  {keywords:['1급','에볼라','마버그','라싸','두창','천연두','페스트','탄저','보툴리눔','야토','사스','SARS','메르스','MERS','신종인플루엔자','디프테리아'],category:'1급 감염병',answer:`【1급 감염병】즉시 신고 (24시간 이내)\n\n▪ 종류\n- 에볼라바이러스병, 마버그열, 라싸열\n- 두창(천연두), 페스트, 탄저, 보툴리눔독소증, 야토병\n- 중증급성호흡기증후군(SARS)\n- 중동호흡기증후군(MERS)\n- 동물인플루엔자 인체감염증, 신종인플루엔자\n- 디프테리아\n\n▪ 신고: 관할 보건소장에게 즉시 신고\n▪ 긴급: 질병관리청 콜센터 ☎ 1339`},
+  {keywords:['2급','결핵','수두','홍역','콜레라','장티푸스','파라티푸스','세균성이질','A형간염','E형간염','백일해','볼거리','유행성이하선염','풍진','폴리오','수막구균','한센','성홍열','VRSA','CRE'],category:'2급 감염병',answer:`【2급 감염병】24시간 이내 신고\n\n▪ 종류\n- 결핵, 수두, 홍역\n- 콜레라, 장티푸스, 파라티푸스, 세균성이질\n- 장출혈성대장균감염증(O157:H7)\n- A형간염, E형간염\n- 백일해, 유행성이하선염(볼거리), 풍진, 폴리오\n- 수막구균 감염증, 폐렴구균 감염증, 한센병, 성홍열\n- VRSA 감염증, CRE 감염증\n\n▪ 신고: 진단 후 24시간 이내`},
+  {keywords:['3급','파상풍','B형간염','C형간염','일본뇌염','말라리아','레지오넬라','비브리오','쯔쯔가무시','렙토스피라','신증후군출혈열','한탄','공수병','광견병','AIDS','HIV','CJD','뎅기열','황열','지카','SFTS','라임'],category:'3급 감염병',answer:`【3급 감염병】24시간 이내 신고\n\n▪ 종류\n- 파상풍, B형간염, C형간염, 일본뇌염\n- 말라리아, 레지오넬라증, 비브리오패혈증\n- 쯔쯔가무시증, 렙토스피라증, 신증후군출혈열(한탄바이러스)\n- 브루셀라증, 공수병(광견병), HIV/AIDS\n- 황열, 뎅기열, 지카바이러스감염증\n- 중증열성혈소판감소증후군(SFTS), 라임병\n\n▪ 신고: 진단 후 24시간 이내`},
+  {keywords:['4급','인플루엔자','수족구','장관감염증','임질','클라미디아','VRE','MRSA','MRPA','MRAB','회충','요충','노로바이러스'],category:'4급 감염병',answer:`【4급 감염병】7일 이내 신고 (표본감시)\n\n▪ 종류\n- 인플루엔자, 수족구병\n- 장관감염증(노로바이러스, 살모넬라 등)\n- 급성호흡기감염증\n- 임질, 클라미디아감염증\n- VRE, MRSA, MRPA, MRAB 감염증\n- 회충증, 편충증, 요충증\n\n▪ 신고: 7일 이내 (표본감시기관)`},
+  {keywords:['MERS','메르스','중동호흡기','중동','낙타'],category:'MERS',answer:`【MERS (중동호흡기증후군)】1급 감염병\n\n▪ 전파경로: 비말, 접촉 / 낙타 접촉·중동 방문력\n▪ 잠복기: 2~14일\n\n▪ 격리기준\n- 확진·의심환자 모두 즉시 음압격리병실\n- 병실 문 항상 닫힘 유지\n\n▪ 보호구 (완전방호)\n착용: 손위생→가운→N95마스크→고글→장갑\n제거: 장갑→손위생→고글→가운→손위생→마스크→손위생\n\n▪ 신고: 즉시 ☎ 1339`},
+  {keywords:['결핵','TB','MDR','다제내성결핵','폐결핵','도말','배양','비말핵'],category:'결핵',answer:`【결핵 (Tuberculosis)】2급 감염병\n\n▪ 전파경로: 공기(비말핵) - 기침·재채기\n▪ 잠복기: 수주~수십 년\n\n▪ 격리기준\n- 도말 양성: 음압격리병실, 표준치료 2주 후 도말 음성 시 해제\n- MDR-TB: 배양음성 3회 확인까지 음압격리 유지\n- 잠복결핵: 격리 불필요\n\n▪ 보호구 (공기주의)\n- N95마스크 (입실 전 착용·밀착검사)\n- 장갑, 가운\n\n▪ 신고: 24시간 이내`},
+  {keywords:['MRSA','메티실린','황색포도알균'],category:'MRSA',answer:`【MRSA (메티실린내성황색포도알균)】4급 감염병\n\n▪ 전파경로: 접촉 (손, 오염 물품)\n\n▪ 격리기준 (접촉주의)\n- 1인실 또는 코호트 격리\n- 전용 청진기·혈압계·체온계 사용\n\n▪ 보호구: 장갑 + 가운 (입실 시 착용, 퇴실 전 제거)\n\n▪ 격리해제: 배양검사 3회 연속 음성 (48시간 간격)\n▪ 신고: 7일 이내`},
+  {keywords:['VRE','반코마이신내성장알균'],category:'VRE',answer:`【VRE (반코마이신내성장알균)】4급 감염병\n\n▪ 전파경로: 접촉\n\n▪ 격리기준 (접촉주의)\n- 1인실 또는 코호트 격리 / 전용 물품 사용\n\n▪ 보호구: 장갑 + 가운\n\n▪ 격리해제: 배양검사 3회 연속 음성 (48시간 간격)\n▪ 신고: 7일 이내`},
+  {keywords:['CRE','카바페넴','장내세균'],category:'CRE',answer:`【CRE (카바페넴내성장내세균목)】2급 감염병\n\n▪ 전파경로: 직접·간접 접촉\n\n▪ 격리기준 (접촉주의)\n- 1인실 우선, 불가 시 코호트 격리\n- 환경 소독 강화 (염소계 소독제)\n\n▪ 보호구: 장갑 + 가운\n\n▪ 격리해제: 배양검사 3회 연속 음성 (48시간 간격)\n▪ 신고: 24시간 이내`},
+  {keywords:['노로','노로바이러스','장관감염','구토','설사'],category:'노로바이러스',answer:`【노로바이러스 / 장관감염증】4급 감염병\n\n▪ 전파경로: 분변-구강, 오염 식품·물, 구토물 에어로졸\n\n▪ 격리기준: 증상 소실 후 48시간까지 접촉격리\n\n▪ 보호구\n- 장갑 + 가운 + 마스크\n- 구토물 처리 시 고글 추가\n\n▪ 환경관리: 염소계 소독제 1,000ppm 이상\n▪ 신고: 7일 이내`},
+  {keywords:['인플루엔자','독감','플루'],category:'인플루엔자',answer:`【인플루엔자】4급 감염병\n\n▪ 전파경로: 비말 (1~2m) / 잠복기: 1~4일\n\n▪ 격리기준 (비말주의)\n- 해열제 없이 해열 후 24시간까지 격리\n\n▪ 보호구: 수술용 마스크 (1m 이내 접근 시)\n\n▪ 예방: 매년 인플루엔자 백신 접종\n▪ 신고: 7일 이내`},
+  {keywords:['수두','대상포진','수포','가피','딱지'],category:'수두',answer:`【수두 (Varicella)】2급 감염병\n\n▪ 전파경로: 공기, 직접 접촉(수포액) / 잠복기: 10~21일\n\n▪ 격리기준 (공기주의)\n- 모든 수포가 가피(딱지)화 될 때까지 (발진 후 5~7일)\n\n▪ 보호구: N95마스크 + 장갑 + 가운\n▪ 신고: 24시간 이내`},
+  {keywords:['홍역','measles','발진'],category:'홍역',answer:`【홍역 (Measles)】2급 감염병\n\n▪ 전파경로: 공기 (매우 강한 전파력), 비말, 직접접촉\n▪ 잠복기: 8~12일\n\n▪ 격리기준 (공기주의)\n- 발진 발생 후 4일까지 격리, 음압격리병실 권고\n\n▪ 보호구: N95마스크 + 장갑 + 가운\n\n▪ 노출 후: MMR 백신 72시간 이내 접종\n▪ 신고: 24시간 이내`},
+  {keywords:['공기주의','airborne','음압','비말핵','음압격리','N95'],category:'공기주의',answer:`【공기주의 (Airborne Precautions)】\n\n▪ 적용 대상\n결핵, 홍역, 수두/대상포진(파종성), 두창, SARS, MERS(에어로졸 처치 시)\n\n▪ 격리실\n- 음압격리병실 필수 (시간당 12회 이상 환기)\n- 병실 문 항상 닫힘\n\n▪ 보호구\n- N95마스크 (입실 전 착용·밀착검사 필수)\n- 장갑 + 가운\n\n▪ 환자 이동 시: 수술용 마스크 착용`},
+  {keywords:['비말주의','droplet','비말','수술용마스크'],category:'비말주의',answer:`【비말주의 (Droplet Precautions)】\n\n▪ 적용 대상\n인플루엔자, 백일해, MERS(일반), 수막구균, 풍진, 볼거리, 성홍열\n\n▪ 격리실\n- 1인실 (불가 시 커튼 구분, 1m 이상 거리)\n\n▪ 보호구\n- 수술용 마스크 (1m 이내 접근 시)\n- 비말 발생 처치 시 눈보호구 추가`},
+  {keywords:['접촉주의','contact','접촉격리','코호트'],category:'접촉주의',answer:`【접촉주의 (Contact Precautions)】\n\n▪ 적용 대상\nMRSA, VRE, CRE, MRAB, MRPA, 노로바이러스, C.difficile, 수두(직접), 옴\n\n▪ 격리실: 1인실 우선 (불가 시 코호트 격리)\n\n▪ 보호구\n- 장갑 + 가운\n- 입실 시 착용, 퇴실 전 제거 후 손위생\n\n▪ 전용 물품: 청진기, 혈압계, 체온계 개인 전용`},
+  {keywords:['PPE','보호구','착용','제거','순서','가운','장갑','고글','마스크','안면보호','벗는'],category:'PPE 착용·제거',answer:`【개인보호구(PPE) 착용·제거 순서】\n\n▪ 착용 순서\n① 손위생\n② 가운 착용\n③ 마스크 착용 (밀착 확인)\n④ 고글/안면보호대 착용\n⑤ 장갑 착용 (가운 소매 위로 덮기)\n\n▪ 제거 순서\n① 장갑 제거 (바깥면 피부 접촉 금지)\n② 손위생\n③ 고글/안면보호대 제거 (뒤쪽 끈 잡아 앞으로)\n④ 가운 제거 (안으로 말아서)\n⑤ 손위생\n⑥ 마스크 제거 (끈 잡아 앞으로, 앞면 접촉 금지)\n⑦ 손위생`},
+  {keywords:['격리해제','격리 해제','해제기준','언제 격리','격리 풀'],category:'격리 해제 기준',answer:`【감염병별 격리 해제 기준】\n\nCOVID-19    → 증상 후 5일 + 해열제 없이 해열 24시간\n인플루엔자  → 해열제 없이 해열 후 24시간\n결핵(도말+) → 표준치료 2주 + 도말 음성화\nMDR-TB      → 배양음성 3회 (주 1회)\n수두        → 모든 수포 가피화 완료\n홍역        → 발진 출현 후 4일\n노로바이러스 → 증상 소실 후 48시간\n백일해      → 항생제 치료 5일 완료 후\nMRSA/VRE/CRE → 배양음성 3회 연속 (48시간 간격)`},
+  {keywords:['손위생','손씻기','손소독','5가지','five moments'],category:'손위생',answer:`【손위생 5가지 시점 (WHO 기준)】\n\n① 환자 접촉 전\n② 청결/무균 처치 전\n③ 체액 노출 위험 후\n④ 환자 접촉 후\n⑤ 환자 주변 환경 접촉 후\n\n▪ 방법\n- 물+비누: 30초 이상\n  (C.difficile·노로바이러스는 반드시 물+비누)\n- 손소독제: 20~30초\n\n▪ 눈에 보이는 오염 → 반드시 물+비누`},
+  {keywords:['신고','보고','신고방법','신고기관','보건소','1339','어디','누구에게'],category:'신고방법',answer:`【법정감염병 신고방법】\n\n▪ 신고 의무자: 의사, 치과의사, 한의사, 의료기관장\n▪ 신고 기관: 관할 보건소장\n\n▪ 신고 시기\n- 1급: 즉시 (24시간 이내)\n- 2급·3급: 24시간 이내\n- 4급: 7일 이내\n\n▪ 신고 방법\n- 질병보건통합관리시스템 온라인 신고\n- 팩스 신고 (서식 제1호)\n- 긴급: ☎ 1339`},
+  {keywords:['표준주의','standard precaution','기본주의','모든환자','주사침'],category:'표준주의',answer:`【표준주의지침】모든 환자에게 적용\n\n① 손위생: 5가지 시점 준수\n② PPE: 혈액·체액·분비물 접촉 예상 시 착용\n③ 호흡기 위생: 기침 에티켓 준수\n④ 안전한 주사 처치\n   - 사용 주사침 리캡 금지\n   - 안전주사기 사용\n⑤ 오염 장비 재사용 방지\n⑥ 환경관리: 정기적 표면 소독`},
+  {keywords:['코로나','COVID','covid','코비드'],category:'COVID-19',answer:`【COVID-19】\n\n▪ 전파경로: 비말, 에어로졸, 접촉\n\n▪ 격리기준\n- 확진자: 증상 발생 후 5일 격리\n- 증상 지속 시 격리 연장\n\n▪ 보호구\n- 기본: 수술용 마스크, 장갑\n- 에어로졸 발생 처치 시: N95 + 고글 + 가운 + 장갑\n\n▪ 신고: 4급 (7일 이내) / 집단발생 시 즉시`},
+  {keywords:['SFTS','중증열성혈소판','진드기','쯔쯔가무시','렙토스피라'],category:'진드기 매개 감염병',answer:`【SFTS (중증열성혈소판감소증후군)】3급\n\n▪ 전파경로: 참진드기 / 혈액·체액 접촉으로 사람 간 전파 가능\n\n▪ 격리: 접촉주의 + 비말주의 병행\n▪ 보호구: 장갑 + 가운 + 마스크 + 고글\n▪ 신고: 24시간 이내\n\n【쯔쯔가무시증】3급 / 진드기 유충 물림\n【렙토스피라증】3급 / 오염된 물·흙 접촉 (추수철 주의)`}
+];
+
+function findAnswer(q){
+  q=q.toLowerCase().replace(/[^\w\s가-힣]/g,' ').trim();
+  if(!q)return null;
+  let best=0,item=null;
+  FAQ_DB.forEach(f=>{
+    let s=0;
+    f.keywords.forEach(k=>{if(q.includes(k.toLowerCase()))s+=k.length;});
+    if(s>best){best=s;item=f;}
+  });
+  return best>0?item:null;
+}
+
+// ── 챗봇 로직 ──
+const LIMIT=100,WARN=90,KEY='icb_usage';
+const chat=document.getElementById('chatContainer');
+const inp=document.getElementById('userInput');
+const btn=document.getElementById('sendBtn');
+const cntEl=document.getElementById('usageCount');
+const fillEl=document.getElementById('usageFill');
+const hintEl=document.getElementById('usageHint');
+const banner=document.getElementById('warningBanner');
+const bannerTxt=document.getElementById('warningText');
+
+let cnt=parseInt(localStorage.getItem(KEY)||'0',10);
+updateUI();
+if(cnt>=LIMIT)lock();
+
+document.querySelectorAll('.quick-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    if(cnt>=LIMIT){openModal();return;}
+    inp.value=b.dataset.query;send();
+  });
+});
+inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+inp.addEventListener('input',()=>{inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,120)+'px';});
+
+function send(){
+  const t=inp.value.trim();
+  if(!t||btn.disabled)return;
+  if(cnt>=LIMIT){openModal();return;}
+  const wc=document.querySelector('.welcome-card');if(wc)wc.remove();
+  addMsg('user',t);
+  inp.value='';inp.style.height='auto';btn.disabled=true;
+  cnt++;localStorage.setItem(KEY,String(cnt));updateUI();
+  const ld=addLoading();
+  setTimeout(()=>{
+    ld.remove();
+    const r=findAnswer(t);
+    addMsg('bot',r?`📂 [${r.category}]\n\n${r.answer}`:`"${t}"에 대한 정보를 찾지 못했습니다.\n\n아래 키워드로 질문해보세요:\n• 1급/2급/3급/4급 감염병\n• MERS, 결핵, MRSA, VRE, CRE, 노로바이러스\n• 공기주의, 비말주의, 접촉주의\n• PPE 착용 순서, 격리해제, 손위생, 신고방법`);
+    btn.disabled=false;
+    if(cnt>=LIMIT){lock();showLock();openModal();}else inp.focus();
+  },500);
+}
+
+function updateUI(){
+  const rem=LIMIT-cnt,pct=(cnt/LIMIT)*100;
+  cntEl.textContent=`${cnt} / ${LIMIT}`;
+  fillEl.style.width=pct+'%';
+  if(cnt>=LIMIT){fillEl.className='usage-fill danger';hintEl.textContent='무료 문의 소진';hintEl.className='usage-hint urgent';banner.classList.add('show');bannerTxt.textContent='🔒 무료 문의 100회를 모두 사용하셨습니다.';}
+  else if(cnt>=WARN){fillEl.className='usage-fill warning';hintEl.textContent=`잔여 ${rem}회`;hintEl.className='usage-hint urgent';banner.classList.add('show');bannerTxt.textContent=`⚠️ 무료 문의가 ${rem}회 남았습니다.`;}
+  else{fillEl.className='usage-fill';hintEl.textContent=`잔여 ${rem}회`;hintEl.className='usage-hint';banner.classList.remove('show');}
+}
+
+function lock(){inp.disabled=true;inp.placeholder='🔒 무료 체험 종료. 업그레이드 후 이용해주세요.';btn.disabled=true;document.querySelector('.input-wrapper').classList.add('locked');document.querySelectorAll('.quick-btn').forEach(b=>b.disabled=true);}
+function showLock(){const d=document.createElement('div');d.className='lock-message';d.innerHTML='<strong>🔒 무료 체험 100회 종료</strong><p>프리미엄 플랜으로 업그레이드하세요.</p><button onclick="openModal()">지금 업그레이드하기 →</button>';chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
+function openModal(){document.getElementById('paymentModal').classList.add('show');document.body.style.overflow='hidden';}
+function closePaymentModal(){document.getElementById('paymentModal').classList.remove('show');document.body.style.overflow='';}
+document.getElementById('paymentModal').addEventListener('click',e=>{if(e.target===document.getElementById('paymentModal'))closePaymentModal();});
+function handlePayment(p){alert('결제 페이지로 이동합니다.\n선택: '+(p==='monthly'?'기관 월정액 ₩49,000/월':'연간 구독 ₩39,000/월')+'\n\n실제 결제 시스템 연동 후 활성화됩니다.');}
+function openPaymentModal(){openModal();}
+
+function addMsg(role,text){
+  const w=document.createElement('div');w.className=`message ${role}`;
+  const av=document.createElement('div');av.className='message-avatar';av.textContent=role==='bot'?'🏥':'👤';
+  const c=document.createElement('div');c.className='message-content';
+  const b=document.createElement('div');b.className='bubble';b.textContent=text;
+  const tm=document.createElement('div');tm.className='message-time';tm.textContent=new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+  c.appendChild(b);c.appendChild(tm);w.appendChild(av);w.appendChild(c);
+  chat.appendChild(w);chat.scrollTop=chat.scrollHeight;
+}
+function addLoading(){
+  const w=document.createElement('div');w.className='message bot';
+  const av=document.createElement('div');av.className='message-avatar';av.textContent='🏥';
+  const c=document.createElement('div');c.className='message-content';
+  const i=document.createElement('div');i.className='typing-indicator';i.innerHTML='<span></span><span></span><span></span>';
+  c.appendChild(i);w.appendChild(av);w.appendChild(c);chat.appendChild(w);chat.scrollTop=chat.scrollHeight;return w;
+}
+</script>
+</body>
+</html>
