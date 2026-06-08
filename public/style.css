@@ -53,6 +53,7 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin-bottom: 14px;
 }
 
 .logo-icon { font-size: 24px; }
@@ -63,6 +64,50 @@ body {
   font-weight: 700;
   line-height: 1.2;
 }
+
+/* ── 사용량 표시 ── */
+.usage-box {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+
+.usage-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: rgba(205,228,237,0.8);
+  margin-bottom: 7px;
+  font-weight: 600;
+}
+
+.usage-bar {
+  height: 5px;
+  background: rgba(255,255,255,0.12);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.usage-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #34d399, #2389b0);
+  border-radius: 99px;
+  width: 0%;
+  transition: width 0.4s ease, background 0.4s;
+}
+
+.usage-fill.warning { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+.usage-fill.danger  { background: linear-gradient(90deg, #f87171, #dc2626); }
+
+.usage-hint {
+  font-size: 10.5px;
+  color: rgba(205,228,237,0.5);
+  text-align: right;
+}
+
+.usage-hint.urgent { color: #fbbf24; font-weight: 600; }
 
 .quick-nav {
   padding: 16px 12px;
@@ -99,6 +144,11 @@ body {
   background: rgba(255,255,255,0.12);
   border-color: rgba(255,255,255,0.15);
   color: #ffffff;
+}
+
+.quick-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .sidebar-footer {
@@ -198,6 +248,7 @@ body {
   flex-wrap: wrap;
   gap: 8px;
   justify-content: center;
+  margin-bottom: 16px;
 }
 
 .topic-tag {
@@ -208,6 +259,17 @@ body {
   padding: 5px 12px;
   font-size: 12px;
   font-weight: 600;
+}
+
+.welcome-free-notice {
+  font-size: 12px !important;
+  color: var(--success) !important;
+  background: #dcfce7;
+  border: 1px solid #bbf7d0;
+  border-radius: 20px;
+  padding: 5px 14px;
+  display: inline-block;
+  margin-bottom: 0 !important;
 }
 
 /* ── 메시지 버블 ── */
@@ -223,9 +285,7 @@ body {
   to   { opacity: 1; transform: translateY(0); }
 }
 
-.message.user {
-  justify-content: flex-end;
-}
+.message.user { justify-content: flex-end; }
 
 .message-avatar {
   width: 34px;
@@ -239,19 +299,10 @@ body {
   margin-top: 2px;
 }
 
-.message.bot .message-avatar {
-  background: var(--primary);
-  color: #fff;
-}
+.message.bot .message-avatar { background: var(--primary); color: #fff; }
+.message.user .message-avatar { background: #e5e7eb; order: 2; }
 
-.message.user .message-avatar {
-  background: #e5e7eb;
-  order: 2;
-}
-
-.message-content {
-  max-width: calc(100% - 80px);
-}
+.message-content { max-width: calc(100% - 80px); }
 
 .message.user .message-content {
   align-items: flex-end;
@@ -343,6 +394,11 @@ body {
   background: #fff;
 }
 
+.input-wrapper.locked {
+  border-color: #fca5a5;
+  background: #fff5f5;
+}
+
 textarea#userInput {
   flex: 1;
   border: none;
@@ -358,6 +414,7 @@ textarea#userInput {
 }
 
 textarea#userInput::placeholder { color: #9eb3bf; }
+textarea#userInput:disabled { color: #aaa; cursor: not-allowed; }
 
 .send-btn {
   width: 36px;
@@ -387,6 +444,274 @@ textarea#userInput::placeholder { color: #9eb3bf; }
   padding-left: 2px;
 }
 
+/* ── 경고 배너 ── */
+.warning-banner {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 900;
+  background: #7c2d12;
+  color: #fef2f2;
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.warning-banner.show { display: flex; }
+
+.warning-banner button {
+  background: #ffffff;
+  color: #7c2d12;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.warning-banner button:hover { background: #fef2f2; }
+
+/* ── 결제 모달 ── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(10, 25, 35, 0.75);
+  backdrop-filter: blur(4px);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-overlay.show { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border-radius: 20px;
+  padding: 36px 32px 28px;
+  max-width: 680px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.35);
+  text-align: center;
+  animation: modalIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(0.88) translateY(20px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-badge {
+  display: inline-block;
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 14px;
+  margin-bottom: 16px;
+  letter-spacing: 0.03em;
+}
+
+.modal-icon { font-size: 52px; margin-bottom: 14px; }
+
+.modal-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+
+.modal-desc {
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.7;
+  margin-bottom: 28px;
+}
+
+/* ── 요금제 카드 ── */
+.plan-cards {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.plan-card {
+  flex: 1;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px 18px;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+}
+
+.plan-card.recommended {
+  border-color: var(--primary);
+  background: linear-gradient(160deg, #f0f9ff 0%, #ffffff 100%);
+}
+
+.plan-ribbon {
+  position: absolute;
+  top: 12px;
+  right: -8px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 14px 3px 10px;
+  border-radius: 4px 0 0 4px;
+  letter-spacing: 0.05em;
+}
+
+.plan-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.plan-price {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--primary-dark);
+  margin-bottom: 4px;
+}
+
+.plan-price span {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.plan-save {
+  font-size: 11.5px;
+  color: var(--success);
+  font-weight: 600;
+  margin-bottom: 14px;
+  background: #dcfce7;
+  padding: 2px 8px;
+  border-radius: 4px;
+  display: inline-block;
+}
+
+.plan-features {
+  list-style: none;
+  margin: 14px 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.plan-features li {
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.plan-btn {
+  width: 100%;
+  padding: 11px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  transition: opacity 0.15s, transform 0.1s;
+}
+
+.plan-btn:active { transform: scale(0.98); }
+
+.plan-btn.primary {
+  background: var(--primary);
+  color: #fff;
+}
+
+.plan-btn.primary:hover { background: var(--primary-light); }
+
+.plan-btn.secondary {
+  background: transparent;
+  color: var(--primary);
+  border: 2px solid var(--primary);
+}
+
+.plan-btn.secondary:hover { background: var(--accent); }
+
+.modal-contact {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+}
+
+.modal-contact a {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+
+.modal-close:hover { background: var(--bg); color: var(--text); }
+
+/* ── 잠금 메시지 ── */
+.lock-message {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  text-align: center;
+  animation: fadeIn 0.2s ease;
+}
+
+.lock-message strong {
+  display: block;
+  font-size: 14px;
+  color: #dc2626;
+  margin-bottom: 6px;
+}
+
+.lock-message p {
+  font-size: 12.5px;
+  color: #7f1d1d;
+  margin-bottom: 12px;
+}
+
+.lock-message button {
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 9px 20px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lock-message button:hover { background: var(--primary-light); }
+
 /* ── 스크롤바 ── */
 ::-webkit-scrollbar { width: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -399,4 +724,6 @@ textarea#userInput::placeholder { color: #9eb3bf; }
   .chat-container { padding: 16px; }
   .input-area { padding: 12px 16px; }
   .welcome-card { padding: 20px; }
+  .plan-cards { flex-direction: column; }
+  .modal { padding: 24px 18px 20px; }
 }

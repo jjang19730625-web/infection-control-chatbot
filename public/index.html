@@ -15,6 +15,17 @@
           <span class="logo-icon">🏥</span>
           <span class="logo-text">감염관리 챗봇</span>
         </div>
+        <!-- 무료 사용량 표시 -->
+        <div class="usage-box">
+          <div class="usage-label">
+            <span>무료 문의</span>
+            <span id="usageCount">0 / 100</span>
+          </div>
+          <div class="usage-bar">
+            <div class="usage-fill" id="usageFill"></div>
+          </div>
+          <p class="usage-hint" id="usageHint">100회 무료 체험 중</p>
+        </div>
       </div>
 
       <nav class="quick-nav">
@@ -60,6 +71,7 @@
             <span class="topic-tag">🔒 격리기준</span>
             <span class="topic-tag">💊 관리법</span>
           </div>
+          <p class="welcome-free-notice">🎁 무료 체험 100회 문의 제공</p>
         </div>
       </div>
 
@@ -79,6 +91,62 @@
         <p class="input-disclaimer">⚠️ 본 챗봇은 참고용 정보를 제공합니다. 임상 판단은 반드시 감염관리 전문가와 상담하세요.</p>
       </div>
     </main>
+  </div>
+
+  <!-- 유료 결제 모달 -->
+  <div class="modal-overlay" id="paymentModal">
+    <div class="modal">
+      <div class="modal-badge">무료 체험 종료</div>
+      <div class="modal-icon">🔒</div>
+      <h2 class="modal-title">100회 무료 문의를 모두 사용했습니다</h2>
+      <p class="modal-desc">
+        감염관리 챗봇 서비스를 계속 이용하시려면<br/>
+        프리미엄 플랜으로 업그레이드하세요.
+      </p>
+
+      <div class="plan-cards">
+        <div class="plan-card recommended">
+          <div class="plan-ribbon">추천</div>
+          <div class="plan-name">기관 월정액</div>
+          <div class="plan-price">₩49,000<span>/월</span></div>
+          <ul class="plan-features">
+            <li>✅ 무제한 문의</li>
+            <li>✅ 최신 KDCA 지침 자동 업데이트</li>
+            <li>✅ 기관 전용 계정 (최대 10명)</li>
+            <li>✅ 이메일 기술 지원</li>
+            <li>✅ 사용 통계 리포트</li>
+          </ul>
+          <button class="plan-btn primary" onclick="handlePayment('monthly')">지금 시작하기</button>
+        </div>
+
+        <div class="plan-card">
+          <div class="plan-name">연간 구독</div>
+          <div class="plan-price">₩39,000<span>/월</span></div>
+          <div class="plan-save">연간 결제 시 20% 할인</div>
+          <ul class="plan-features">
+            <li>✅ 무제한 문의</li>
+            <li>✅ 최신 KDCA 지침 자동 업데이트</li>
+            <li>✅ 기관 전용 계정 (최대 10명)</li>
+            <li>✅ 우선 기술 지원</li>
+            <li>✅ 사용 통계 리포트</li>
+          </ul>
+          <button class="plan-btn secondary" onclick="handlePayment('annual')">연간 구독하기</button>
+        </div>
+      </div>
+
+      <div class="modal-contact">
+        💬 도입 문의 · 기관 맞춤 견적:
+        <a href="mailto:contact@infectionbot.kr">contact@infectionbot.kr</a>
+      </div>
+
+      <button class="modal-close" onclick="closePaymentModal()">✕ 닫기 (체험판으로 돌아가기)</button>
+    </div>
+  </div>
+
+  <!-- 경고 배너 (90회 이상 시 표시) -->
+  <div class="warning-banner" id="warningBanner">
+    <span id="warningText"></span>
+    <button onclick="openPaymentModal()">지금 업그레이드 →</button>
   </div>
 
   <script src="script.js"></script>
